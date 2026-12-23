@@ -163,7 +163,8 @@ Wi-Fi.
 | Problem | Cause | Fix |
 |---|---|---|
 | Lomiri stays in **desktop (Windowed) mode** even with no mouse; *Automatic* mode keeps flipping to Windowed | The himax touchscreen reports itself as `Button\|Mouse\|TouchScreen`, so Lomiri always counts one "mouse" | `gta8-lomiri-fix`: RAM overlay of `/usr/share/lomiri` that counts `mice − touchscreens + touchpads`. A real mouse/keyboard still switches to desktop mode. (`99-gta8-touchscreen.rules` also drops `ID_INPUT_MOUSE`, but Lomiri classifies from raw capabilities, so the overlay is what matters.) |
-| **Auto-rotation dead** | Android 11 init puts every service's process group under `/acct` (cgroup v1 `cpuacct`). Ubuntu 24.04 is cgroup-v2-only, so `createProcessGroup()` fails (EROFS) for every service, init marks them `stopping`, and the first sensors-HAL instance is wedged (`setActive(ACCELEROMETER) -> -1`). sensorfwd's stock drop-in also waits for `running` forever | `gta8-sensors-kick.service` (root, needs `CAP_KILL`, which sensorfwd's sandbox lacks) kills the wedged HAL once so init starts a working one; `zz-gta8-sensors.conf` drops the `running` wait and orders sensorfwd after it |
+| **Auto-rotation and Bluetooth dead** | Android 11 init puts every service's process group under `/acct` (cgroup v1 `cpuacct`). Ubuntu 24.04 is cgroup-v2-only, so `createProcessGroup()` fails (EROFS) for every service and init marks them `stopping`. The first sensors-HAL and Bluetooth-HAL instances come up wedged (`setActive(ACCELEROMETER) -> -1`; `bluebinder` waits forever for `IBluetoothHci`) | `gta8-hal-kick.service` (root; sensorfwd's sandbox lacks `CAP_KILL`) kills each wedged HAL once so init starts a working one. The BT HAL is only restarted once the shared Wi-Fi/BT (WCN) chip is up (`wlan0` exists + a few seconds). `zz-gta8-sensors.conf` / `zz-gta8-bluebinder.conf` order sensorfwd and bluebinder after it |
+| **Bluetooth radio soft-blocked / placeholder address** | rfkill soft block at first boot; bluebinder can't read Samsung's `/efs/bluetooth/bt_addr` | `rfkill unblock bluetooth` once (state persists). The real address can be copied from the `sec_efs` partition to `/var/lib/bluetooth/board-address`, but this vhci bridge keeps the placeholder address. Bluetooth still works |
 
 ### Known issue: Android services under cgroup v2
 
@@ -174,6 +175,33 @@ plain tmpfs, and a controller-less named cgroup v1 hierarchy
 (`mount -t cgroup -o none,name=...`). Both fixed the process groups, but then init
 really restarts services that it used to leave alone, and hwcomposer and the audio
 HAL crash-loop, so the display never comes up. Not included until that's understood.
+
+## Security hardening
+
+- **World-writable `/etc/systemd/system`.** The OTA device tarball ships directories
+  with mode 0777, and `/etc/systemd/system` is a persistent writable path. Any user
+  process could drop a unit there and get root at the next boot. `gta8-guard` now
+  removes group/world write from `/etc/systemd/system`, `/etc/udev/rules.d`,
+  `/etc/ssh` and `/userdata/gta8-fix` at every boot. (`/`, `/etc`, `/usr` also show
+  0777 but they're on the read-only system partition.)
+- **Firewall.** `ufw` fails at boot because `ip6tables` needs a kernel module this
+  kernel lacks. Set `IPV6=no` in `/etc/default/ufw`, then `ufw --force enable` with
+  `default deny incoming`, `allow in on usb0` and
+  `allow from <your LAN> to any port 22 proto tcp`.
+- **SSH.** Key-only (`PasswordAuthentication no` is the UT default). Restrict it to
+  IPv4 so the firewall covers it: `AddressFamily inet` in
+  `/etc/ssh/sshd_config.d/`.
+- Audit result on my tablet: outgoing connections only from the browser and
+  `lomiri-push-service`. No unexpected listeners beyond sshd, local DNS/DHCP helpers
+  and Android's `mdnsd` (now firewalled).
+
+## Performance notes
+
+- zram swap (2 GB, lzo-rle) is already configured by the image. `gta8-guard` sets
+  `vm.swappiness=100` at boot, which suits compressed RAM swap on a 2.4 GB device.
+- CPU governor is `schedutil` on both clusters (6×A55 + 2×A75 at 2 GHz), which is fine.
+- Auto-brightness works (light sensor via the sensors HAL):
+  `gsettings set com.lomiri.touch.system auto-brightness true`.
 
 ## Extras: Android-style navigation bar
 
@@ -196,8 +224,11 @@ Put the files in `/userdata/navbar/` and copy both `.service` files to
 On SM-X200, firmware `X200XXS6DYG6` (XAC and INS CSC tested), official OTA build 1040
 with the `ota-fix` layer:
 - Working: display and touch, Lomiri tablet mode (desktop mode with keyboard/mouse),
-  Wi-Fi (2.4/5 GHz), Bluetooth driver loaded, audio, USB networking, SSH, adb,
-  rotation, Libertine desktop apps (Chromium, VLC, LibreOffice, VS Code).
+  Wi-Fi (2.4/5 GHz), Bluetooth (scans and finds devices), speakers, microphone,
+  auto-rotation, auto-brightness, microSD, battery/charging, buttons, cover sensor,
+  USB networking, SSH, adb, Libertine desktop apps (Firefox, VLC, LibreOffice,
+  VS Code).
+- Not verified yet: camera, GPS fix, wired headphones audio, suspend/resume.
 - OTA updates: download and install through the port's recovery; the guard restores
   the kernel pair afterwards.
 

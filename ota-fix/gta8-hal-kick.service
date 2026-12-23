@@ -1,0 +1,14 @@
+[Unit]
+Description=Galaxy Tab A8: restart wedged Android HALs once (rotation, Bluetooth)
+After=lxc-android-config.service gta8-wifi.service
+Wants=gta8-wifi.service
+Before=sensorfwd.service bluebinder.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=120
+ExecStart=/bin/sh /userdata/gta8-fix/gta8-hal-kick.sh vendor.sensors-hal-1-0 vendor.bluetooth-1-1
+
+[Install]
+WantedBy=multi-user.target

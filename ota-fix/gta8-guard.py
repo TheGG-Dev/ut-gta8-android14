@@ -67,9 +67,42 @@ def cmdline_hw():
     return ""
 
 
+def fix_permissions():
+    """The gta8 OTA device tarball ships directories with mode 0777. The
+    persistent, root-executed config dirs must never be world-writable, or any
+    user process could install a root service (privilege escalation)."""
+    fixed = 0
+    for top in ("/etc/systemd/system", "/etc/udev/rules.d", "/etc/ssh", "/userdata/gta8-fix"):
+        for root, dirs, files in os.walk(top):
+            for name in dirs + files:
+                p = os.path.join(root, name)
+                try:
+                    st = os.lstat(p)
+                except OSError:
+                    continue
+                if os.path.islink(p) or not (st.st_mode & 0o002):
+                    continue
+                os.chmod(p, (st.st_mode & 0o7777) & ~0o022)
+                fixed += 1
+            try:
+                st = os.lstat(root)
+                if st.st_mode & 0o002:
+                    os.chmod(root, (st.st_mode & 0o7777) & ~0o022); fixed += 1
+            except OSError:
+                pass
+    log("permissions ok" if not fixed else "removed group/world write from %d paths" % fixed)
+
+
 def main():
     os.makedirs(FIX, exist_ok=True)
     reboot = False
+    fix_permissions()
+    # zram swap is configured by the image; with compressed RAM swap a higher
+    # swappiness keeps more real RAM free for the foreground app (2.4 GB device)
+    try:
+        open("/proc/sys/vm/swappiness", "w").write("100")
+    except OSError:
+        pass
 
     # recovery: must contain a board rc for this board
     good_rec = FIX + "/recovery.img"
