@@ -1,0 +1,12 @@
+[Unit]
+Description=Galaxy Tab A8: don't count the touchscreen as a mouse in Lomiri
+Before=lightdm.service user@32011.service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /userdata/gta8-fix/gta8-lomiri-fix.sh
+
+[Install]
+WantedBy=multi-user.target

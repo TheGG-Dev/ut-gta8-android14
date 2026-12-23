@@ -158,7 +158,17 @@ at a time. Check each new OTA's recovery for `init.recovery.ums512_25c10.rc`, it
 halium-overlay for an `init.ums512_25c10.usb.rc` mask, and whether its dtbo brings up
 Wi-Fi.
 
+### Two more SM-X200 quirks (also in `ota-fix/`)
+
+| Problem | Cause | Fix |
+|---|---|---|
+| Lomiri stays in **desktop (Windowed) mode** even with no mouse; *Automatic* mode keeps flipping to Windowed | The himax touchscreen reports itself as `Button\|Mouse\|TouchScreen`, so Lomiri always counts one "mouse" | `gta8-lomiri-fix`: RAM overlay of `/usr/share/lomiri` that counts `mice − touchscreens + touchpads`. A real mouse/keyboard still switches to desktop mode. (`99-gta8-touchscreen.rules` also drops `ID_INPUT_MOUSE`, but Lomiri classifies from raw capabilities, so the overlay is what matters.) |
+| **Auto-rotation dead** | `sensorfwd`'s stock drop-in waits for `init.svc.vendor.sensors-hal-1-0 == running`. Android init can get stuck reporting `stopping` while the HAL process is alive and serving, so sensorfwd times out in a restart loop | `zz-gta8-sensors.conf`: start once the HAL process exists (30 s timeout) |
+
 ## Extras: Android-style navigation bar
+
+> Note: the nav bar and `gta8-lomiri-fix` both overlay `/usr/share/lomiri`. Use one
+> or the other, or merge the two patches into one overlay.
 
 `extras/navbar/` adds a Back / Home / Recents bar to Lomiri:
 - Home calls Lomiri's own `showHome()`; Recents opens the app spread.

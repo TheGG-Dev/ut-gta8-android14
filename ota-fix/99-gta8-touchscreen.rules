@@ -1,0 +1,4 @@
+# The SM-X200 touchscreen driver (himax) also advertises itself as a mouse, so
+# Lomiri's Automatic mode thinks a mouse is always connected and stays in
+# desktop (Windowed) mode. Mark it as a touchscreen only.
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="himax-touchscreen", ENV{ID_INPUT_MOUSE}=""
