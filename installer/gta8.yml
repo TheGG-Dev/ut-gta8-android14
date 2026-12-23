@@ -24,8 +24,9 @@ user_actions:
   recovery:
     title: "Reboot to Recovery"
     description: >
-      Hold Power + Volume Up until the Ubuntu Touch recovery appears (with USB
-      connected, the tablet may need Power + Volume Down first to turn off).
+      After flashing, the tablet restarts. Hold Power + Volume Up while it
+      restarts (if it already booted, hold Power + Volume Down until it restarts
+      first) and let go when the Ubuntu Touch recovery appears.
     button: true
 unlock:
   - "confirm_firmware"
@@ -41,9 +42,11 @@ operating_systems:
         type: "select"
         remote_values:
           systemimage:channels:
-      - var: "wipe"
+      # not called "wipe": with "wipe" the installer adds "format data" to the
+      # recovery's update script, which would also delete the fix layer pushed below
+      - var: "format_userdata"
         name: "Wipe Userdata"
-        tooltip: "Wipe personal data (required for new installs)"
+        tooltip: "Format the data partition (required for new installs, e.g. after flashing stock firmware)"
         type: "checkbox"
     prerequisites: []
     steps:
@@ -51,9 +54,9 @@ operating_systems:
           - core:download:
               group: "firmware"
               files:
-                - url: "https://github.com/gauranggautam/ut-gta8-android14/releases/download/installer-2026.12.24/gta8-ut-bundle.zip"
+                - url: "https://github.com/gauranggautam/ut-gta8-android14/releases/download/installer-2026.12.24.2/gta8-ut-bundle.zip"
                   checksum:
-                    sum: "b15df2d950021679404fe52f8c8129e20972b9a91f6ef6ea1e1dc5919fb2302c"
+                    sum: "579997818629d62bc219bf06ab894b2e37d4b4da8984d96d7dcd6e39272c52c4"
                     algorithm: "sha256"
           - core:unpack:
               group: "firmware"
@@ -81,12 +84,33 @@ operating_systems:
       - actions:
           - adb:wait:
       - actions:
+          # the recovery has userdata mounted (its /cache is a bind mount of
+          # /data/cache); unmount it so it can be formatted
+          - adb:shell: ["umount", "-l", "/cache"]
+        condition:
+          var: "format_userdata"
+          value: true
+      - actions:
+          - adb:shell: ["umount", "-l", "/data"]
+        condition:
+          var: "format_userdata"
+          value: true
+        fallback: []
+      - actions:
           - adb:shell: ["mkfs.ext4", "-F", "/dev/block/by-name/userdata"]
         condition:
-          var: "wipe"
+          var: "format_userdata"
           value: true
       - actions:
           - adb:shell: ["mount", "/data"]
+      - actions:
+          - adb:shell: ["mkdir", "-p", "/data/cache/recovery"]
+      - actions:
+          # recreate the recovery's /cache -> /data/cache bind mount
+          - adb:shell: ["mount", "-o", "bind", "/data/cache", "/cache"]
+        condition:
+          var: "format_userdata"
+          value: true
       - actions:
           - adb:shell: ["rm", "-rf", "/data/gta8-fix/bundle", "/data/gta8-fix/bundle.done"]
       - actions:

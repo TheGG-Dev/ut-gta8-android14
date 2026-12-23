@@ -258,7 +258,7 @@ software rendering in the container (`LIBGL_ALWAYS_SOFTWARE=1`,
 
 ## UBports Installer
 
-A draft installer config is in [`installer/`](installer/). It flashes the port images, installs the official system image and adds the fix layer on first boot. Tested end to end without a wipe (heimdall works on this tablet); a fresh install with wipe hasn't been tested yet. See the test notes there.
+A draft installer config is in [`installer/`](installer/). It flashes the port images, installs the official system image and adds the fix layer on first boot. Tested end to end from stock Android 14 firmware (Odin, unlock, installer with *Wipe Userdata*) and as a reinstall without wipe. See the full test report there.
 
 ## Status
 
