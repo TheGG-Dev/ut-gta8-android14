@@ -1,7 +1,9 @@
 [Unit]
 Description=Galaxy Tab A8: install the device fix layer on first boot
 # Pushed by the UBports Installer config together with /userdata/gta8-fix/bundle.
-# Runs once, before the Android container, then removes itself.
+# Runs once, before the Android container. It removes itself BEFORE anything
+# can reboot, and starts the guard without waiting for it (the guard is
+# ordered later in boot; waiting for it from here deadlocks the boot).
 ConditionPathExists=/userdata/gta8-fix/bundle/install-ota-fix.sh
 DefaultDependencies=no
 After=local-fs.target
@@ -9,7 +11,9 @@ Before=lxc-android-config.service lightdm.service
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'cd /userdata/gta8-fix/bundle && /bin/bash ./install-ota-fix.sh > /userdata/gta8-fix/firstboot.log 2>&1; rm -f /etc/systemd/system/multi-user.target.wants/gta8-firstboot.service /etc/systemd/system/gta8-firstboot.service; mv /userdata/gta8-fix/bundle /userdata/gta8-fix/bundle.done; systemctl daemon-reload; systemctl start gta8-guard.service || true'
+TimeoutStartSec=300
+Environment=GTA8_NO_GUARD_START=1
+ExecStart=/bin/sh -c 'rm -f /etc/systemd/system/multi-user.target.wants/gta8-firstboot.service /etc/systemd/system/gta8-firstboot.service; cd /userdata/gta8-fix/bundle && /bin/bash ./install-ota-fix.sh > /userdata/gta8-fix/firstboot.log 2>&1; cd /; mv /userdata/gta8-fix/bundle /userdata/gta8-fix/bundle.done; systemctl --no-block start gta8-guard.service'
 
 [Install]
 WantedBy=multi-user.target

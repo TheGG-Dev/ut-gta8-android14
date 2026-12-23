@@ -258,7 +258,7 @@ software rendering in the container (`LIBGL_ALWAYS_SOFTWARE=1`,
 
 ## UBports Installer (work in progress)
 
-A draft installer config is in [`installer/`](installer/). It flashes the port images, installs the official system image and adds the fix layer on first boot. Not tested yet.
+A draft installer config is in [`installer/`](installer/). It flashes the port images, installs the official system image and adds the fix layer on first boot. Tested once without a wipe (heimdall works on this tablet); see the test notes there.
 
 ## Status
 

@@ -31,6 +31,10 @@ install -m 0644 zz-gta8-repowerd.conf /etc/systemd/system/repowerd.service.d/
 systemctl daemon-reload
 systemctl enable gta8-halium-fix.service gta8-wifi.service gta8-guard.service gta8-lomiri-fix.service gta8-hal-kick.service gta8-repowerd-config.service gta8-repowerd-refresh.service gta8-keyboard-fix.service gta8-tap-to-wake.service
 
+if [ -n "${GTA8_NO_GUARD_START:-}" ]; then
+  echo "Installed. The guard runs later in this boot."
+  exit 0
+fi
 echo "Installed. Running the guard once (it writes the kernel pair + recovery and reboots if needed)..."
 systemctl start gta8-guard.service || true
 tail -n 5 "$D/guard.log" || true

@@ -51,9 +51,9 @@ operating_systems:
           - core:download:
               group: "firmware"
               files:
-                - url: "https://github.com/gauranggautam/ut-gta8-android14/releases/download/installer-2026.12.23/gta8-ut-bundle.zip"
+                - url: "https://github.com/gauranggautam/ut-gta8-android14/releases/download/installer-2026.12.24/gta8-ut-bundle.zip"
                   checksum:
-                    sum: "07dc6a5531f7d04c75388f38f31bf41c5efa3d108c67e8f0426865028d580713"
+                    sum: "b15df2d950021679404fe52f8c8129e20972b9a91f6ef6ea1e1dc5919fb2302c"
                     algorithm: "sha256"
           - core:unpack:
               group: "firmware"
@@ -98,6 +98,8 @@ operating_systems:
               group: "firmware"
               files: ["bundle/gta8-firstboot.service"]
               dest: "/data/system-data/etc/systemd/system/"
+      - actions:
+          - adb:shell: ["chmod", "644", "/data/system-data/etc/systemd/system/gta8-firstboot.service"]
       - actions:
           - adb:shell: ["ln", "-sf", "/etc/systemd/system/gta8-firstboot.service", "/data/system-data/etc/systemd/system/multi-user.target.wants/gta8-firstboot.service"]
       - actions:
