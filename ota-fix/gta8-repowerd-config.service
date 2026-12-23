@@ -1,0 +1,12 @@
+[Unit]
+Description=Galaxy Tab A8: enable auto-brightness in repowerd (light sensor present)
+Before=repowerd.service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /userdata/gta8-fix/gta8-repowerd-config.sh
+
+[Install]
+WantedBy=multi-user.target

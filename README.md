@@ -164,6 +164,7 @@ Wi-Fi.
 |---|---|---|
 | Lomiri stays in **desktop (Windowed) mode** even with no mouse; *Automatic* mode keeps flipping to Windowed | The himax touchscreen reports itself as `Button\|Mouse\|TouchScreen`, so Lomiri always counts one "mouse" | `gta8-lomiri-fix`: RAM overlay of `/usr/share/lomiri` that counts `mice − touchscreens + touchpads`. A real mouse/keyboard still switches to desktop mode. (`99-gta8-touchscreen.rules` also drops `ID_INPUT_MOUSE`, but Lomiri classifies from raw capabilities, so the overlay is what matters.) |
 | **Auto-rotation and Bluetooth dead** | Android 11 init puts every service's process group under `/acct` (cgroup v1 `cpuacct`). Ubuntu 24.04 is cgroup-v2-only, so `createProcessGroup()` fails (EROFS) for every service and init marks them `stopping`. The first sensors-HAL and Bluetooth-HAL instances come up wedged (`setActive(ACCELEROMETER) -> -1`; `bluebinder` waits forever for `IBluetoothHci`) | `gta8-hal-kick.service` (root; sensorfwd's sandbox lacks `CAP_KILL`) kills each wedged HAL once so init starts a working one. The BT HAL is only restarted once the shared Wi-Fi/BT (WCN) chip is up (`wlan0` exists + a few seconds). `zz-gta8-sensors.conf` / `zz-gta8-bluebinder.conf` order sensorfwd and bluebinder after it |
+| **No auto-brightness** (no *Adjust automatically* switch) | repowerd only reads `/usr/share/repowerd/device-configs/config-<device>.xml`; the device resolves to `halium_arm64`, so it uses `config-default.xml`: `config_automatic_brightness_available=false`, empty curve. It also starts before sensorfwd is ready, times out and falls back to a `NullLightSensor`. The light sensor itself works (`dual_light` in the HAL) | `gta8-repowerd-config`: RAM overlay of that dir enabling auto-brightness with a 25-step log-spaced lux curve (power-0.8 brightness, smooth steps), slider minimum 25, dim 20. `gta8-repowerd-refresh` restarts repowerd once after sensorfwd. `zz-gta8-repowerd.conf` adds `Restart=on-failure` (repowerd aborts if restarted while its old D-Bus names are still held) |
 | **Bluetooth radio soft-blocked / placeholder address** | rfkill soft block at first boot; bluebinder can't read Samsung's `/efs/bluetooth/bt_addr` | `rfkill unblock bluetooth` once (state persists). The real address can be copied from the `sec_efs` partition to `/var/lib/bluetooth/board-address`, but this vhci bridge keeps the placeholder address. Bluetooth still works |
 
 ### Known issue: Android services under cgroup v2
@@ -200,8 +201,12 @@ HAL crash-loop, so the display never comes up. Not included until that's underst
 - zram swap (2 GB, lzo-rle) is already configured by the image. `gta8-guard` sets
   `vm.swappiness=100` at boot, which suits compressed RAM swap on a 2.4 GB device.
 - CPU governor is `schedutil` on both clusters (6×A55 + 2×A75 at 2 GHz), which is fine.
-- Auto-brightness works (light sensor via the sensors HAL):
-  `gsettings set com.lomiri.touch.system auto-brightness true`.
+- Auto-brightness: see the table above (repowerd config overlay). Turn it on in
+  *System Settings → Brightness & Display → Adjust automatically*.
+- repowerd's performance booster logs `No PowerHAL interface found`: the vendor
+  ships only the AIDL `android.hardware.power.IPower/default`, while this repowerd
+  only speaks HIDL `android.hardware.power@1.0`. No touch boost; normal
+  `schedutil` scaling still applies.
 
 ## Extras: Android-style navigation bar
 
@@ -225,10 +230,10 @@ On SM-X200, firmware `X200XXS6DYG6` (XAC and INS CSC tested), official OTA build
 with the `ota-fix` layer:
 - Working: display and touch, Lomiri tablet mode (desktop mode with keyboard/mouse),
   Wi-Fi (2.4/5 GHz), Bluetooth (scans and finds devices), speakers, microphone,
-  auto-rotation, auto-brightness, microSD, battery/charging, buttons, cover sensor,
+  auto-rotation, auto-brightness, camera (front/back), sleep/wake, microSD, battery/charging, buttons, cover sensor,
   USB networking, SSH, adb, Libertine desktop apps (Firefox, VLC, LibreOffice,
   VS Code).
-- Not verified yet: camera, GPS fix, wired headphones audio, suspend/resume.
+- Not verified yet: GPS fix (outdoors), wired headphones audio.
 - OTA updates: download and install through the port's recovery; the guard restores
   the kernel pair afterwards.
 

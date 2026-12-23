@@ -1,0 +1,15 @@
+[Unit]
+Description=Galaxy Tab A8: reconnect repowerd to the light sensor (auto-brightness)
+# repowerd starts before sensorfwd is ready (sensorfwd waits for the HAL restart),
+# times out on sensorfw's load_plugin and falls back to a NullLightSensor for the
+# whole session. Restart it once sensorfwd is up.
+After=sensorfwd.service repowerd.service
+Requires=sensorfwd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'sleep 3; systemctl try-restart repowerd.service'
+
+[Install]
+WantedBy=multi-user.target
