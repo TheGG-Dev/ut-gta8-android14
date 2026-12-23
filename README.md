@@ -256,9 +256,9 @@ VS Code inside the container. Run it again after app updates. Firefox also needs
 software rendering in the container (`LIBGL_ALWAYS_SOFTWARE=1`,
 `MOZ_ENABLE_WAYLAND=0`), or it shows a blank window.
 
-## UBports Installer (work in progress)
+## UBports Installer
 
-A draft installer config is in [`installer/`](installer/). It flashes the port images, installs the official system image and adds the fix layer on first boot. Tested once without a wipe (heimdall works on this tablet); see the test notes there.
+A draft installer config is in [`installer/`](installer/). It flashes the port images, installs the official system image and adds the fix layer on first boot. Tested end to end without a wipe (heimdall works on this tablet); a fresh install with wipe hasn't been tested yet. See the test notes there.
 
 ## Status
 

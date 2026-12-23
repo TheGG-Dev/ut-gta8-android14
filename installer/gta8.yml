@@ -88,6 +88,8 @@ operating_systems:
       - actions:
           - adb:shell: ["mount", "/data"]
       - actions:
+          - adb:shell: ["rm", "-rf", "/data/gta8-fix/bundle", "/data/gta8-fix/bundle.done"]
+      - actions:
           - adb:shell: ["mkdir", "-p", "/data/cache", "/data/gta8-fix", "/data/system-data/etc/systemd/system/multi-user.target.wants"]
       - actions:
           - adb:push:

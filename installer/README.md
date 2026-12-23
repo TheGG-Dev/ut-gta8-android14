@@ -1,4 +1,4 @@
-# UBports Installer config (work in progress)
+# UBports Installer config
 
 `gta8.yml` is a device config for the [UBports Installer](https://devices.ubuntu-touch.io/installer/).
 The official installer has no config for this tablet yet. Run it with this local file:
@@ -27,9 +27,17 @@ Run without *Wipe* on an existing install, 2026-12-24:
 - The installer's adb, push and system image steps all ran in the port recovery,
   and the installer reached "All done!".
 - First boot: the first version of `gta8-firstboot.service` deadlocked the boot by
-  waiting for the guard, which itself waits for boot to get further. Fixed: it now
-  removes itself first and starts the guard with `--no-block` (bundle
-  `installer-2026.12.24`). The fixed first boot has not been retested yet.
+  waiting for the guard, which itself waits for boot to get further. Fixed in bundle
+  `installer-2026.12.24`: the unit removes itself first and starts the guard with
+  `--no-block`.
+- Retest with `installer-2026.12.24`, also without *Wipe*, passed:
+  1. "Installing update" in recovery, then reboot 1 (OTA kernel, board
+     `ums512_wifionly`, no USB or Wi-Fi; this boot takes a few minutes).
+  2. The first-boot unit installs the fix layer, and the guard restores the
+     recovery and kernel pair, then reboot 2.
+  3. Normal boot, with Wi-Fi, USB, rotation, Bluetooth, GPS service, keyboard and
+     tap-to-wake all working and 0 failed units.
+- Not tested yet: a run with *Wipe* (fresh install).
 
 Pitfalls:
 - After a heimdall command run with `--no-reboot`, the next session fails with
