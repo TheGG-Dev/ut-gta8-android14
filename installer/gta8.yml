@@ -1,0 +1,111 @@
+name: "Samsung Galaxy Tab A8 (Wi-Fi, SM-X200)"
+codename: "gta8"
+formfactor: "tablet"
+aliases: ["gta8wifi", "SM-X200"]
+doppelgangers: []
+user_actions:
+  confirm_firmware:
+    title: "Stock firmware"
+    description: >
+      The tablet must run stock Android 14 (bootloader revision 6, e.g. X200XXS6DYG6),
+      flashed with Odin first. Keep the stock vbmeta: a modified vbmeta makes this
+      tablet boot-loop.
+  unlock:
+    title: "Unlock the bootloader"
+    description: >
+      Enable OEM unlocking in Android developer options. Power off, hold Volume Up +
+      Volume Down and plug in USB, then long-press Volume Up to unlock. This wipes the tablet.
+  download:
+    title: "Reboot to Download Mode"
+    description: >
+      Power off. Hold Volume Up + Volume Down and plug in the USB cable, then press
+      Volume Up to continue. Use a good data cable.
+    button: true
+  recovery:
+    title: "Reboot to Recovery"
+    description: >
+      Hold Power + Volume Up until the Ubuntu Touch recovery appears (with USB
+      connected, the tablet may need Power + Volume Down first to turn off).
+    button: true
+unlock:
+  - "confirm_firmware"
+  - "unlock"
+handlers: {}
+operating_systems:
+  - name: "Ubuntu Touch"
+    compatible_installer: ">=0.9.7-beta"
+    options:
+      - var: "channel"
+        name: "Channel"
+        tooltip: "The release channel"
+        type: "select"
+        remote_values:
+          systemimage:channels:
+      - var: "wipe"
+        name: "Wipe Userdata"
+        tooltip: "Wipe personal data (required for new installs)"
+        type: "checkbox"
+    prerequisites: []
+    steps:
+      - actions:
+          - core:download:
+              group: "firmware"
+              files:
+                - url: "https://github.com/gauranggautam/ut-gta8-android14/releases/download/BUNDLE_TAG/gta8-ut-bundle.zip"
+                  checksum:
+                    sum: "BUNDLE_SHA256"
+                    algorithm: "sha256"
+          - core:unpack:
+              group: "firmware"
+              files:
+                - archive: "gta8-ut-bundle.zip"
+                  dir: "bundle"
+      - actions:
+          - core:user_action:
+              action: "download"
+      - actions:
+          - heimdall:flash:
+              partitions:
+                - partition: "boot"
+                  file: "bundle/boot.img"
+                  group: "firmware"
+                - partition: "dtbo"
+                  file: "bundle/dtbo.img"
+                  group: "firmware"
+                - partition: "recovery"
+                  file: "bundle/recovery.img"
+                  group: "firmware"
+      - actions:
+          - core:user_action:
+              action: "recovery"
+      - actions:
+          - adb:wait:
+      - actions:
+          - adb:shell: ["mkfs.ext4", "-F", "/dev/block/by-name/userdata"]
+        condition:
+          var: "wipe"
+          value: true
+      - actions:
+          - adb:shell: ["mount", "/data"]
+      - actions:
+          - adb:shell: ["mkdir", "-p", "/data/cache", "/data/gta8-fix", "/data/system-data/etc/systemd/system/multi-user.target.wants"]
+      - actions:
+          - adb:push:
+              group: "firmware"
+              files: ["bundle/bundle"]
+              dest: "/data/gta8-fix/"
+          - adb:push:
+              group: "firmware"
+              files: ["bundle/gta8-firstboot.service"]
+              dest: "/data/system-data/etc/systemd/system/"
+      - actions:
+          - adb:shell: ["ln", "-sf", "/etc/systemd/system/gta8-firstboot.service", "/data/system-data/etc/systemd/system/multi-user.target.wants/gta8-firstboot.service"]
+      - actions:
+          - systemimage:install:
+      - actions:
+          - adb:reboot:
+              to_state: "recovery"
+        fallback:
+          - core:user_action:
+              action: "recovery"
+    slideshow: []
