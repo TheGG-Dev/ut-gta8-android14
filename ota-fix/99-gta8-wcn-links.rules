@@ -1,0 +1,4 @@
+# Wi-Fi/BT (WCN) and GNSS firmware partition links expected by the Android vendor side.
+# From the gta8 port (halium-11.0-a14 branch).
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="partition", ENV{ID_PATH}=="platform-71400000.sdio", ENV{ID_PART_ENTRY_NAME}=="gnssmodem", SYMLINK+="block/platform/soc/soc:ap-apb/71400000.sdio/by-name/gnssmodem"
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="partition", ENV{ID_PATH}=="platform-71400000.sdio", ENV{ID_PART_ENTRY_NAME}=="wcnmodem", SYMLINK+="block/platform/soc/soc:ap-apb/71400000.sdio/by-name/wcnmodem"

@@ -111,10 +111,75 @@ When the Halium initrd fails, it waits in a debug mode with a telnet shell on
   `dmesg | grep initrd` shows why it stopped.
 - The device reboots itself after a while, so be quick or script it.
 
+## Staying on official OTA updates
+
+Once Ubuntu Touch runs, you can move to the official UBports channel
+(`24.04-1.x/arm64/android9plus/daily`) so updates come from *System Settings →
+Updates*. A full OTA moves the rootfs into the `system` logical partition in `super`
+(3734 MB on this tablet, enough) and deletes `/data/ubuntu.img`. Your home folder,
+Libertine containers and settings survive.
+
+**However, the official gta8 OTA (checked at build 1040, Dec 2026) is built from an
+older device configuration than the port's current branch, and four things break on
+the SM-X200:**
+
+| # | What the OTA ships | Effect on SM-X200 | Fix in `ota-fix/` |
+|---|---|---|---|
+| 1 | `dtbo.img` + kernel from an older config | Board comes up as `ums512_wifionly`: the Wi-Fi chip is never powered (WCN SDIO reads return `0xff`, no `wlan0`). Mixing the OTA kernel with the port's dtbo hangs at the Samsung logo. | Use the port's **matching CI kernel + dtbo pair** (branch `halium-11.0-a14`). The board then comes up as `ums512_25c10`. |
+| 2 | `recovery.img` with only `init.recovery.ums512_1h10.rc` | Recovery never bind-mounts `/data/cache`, so it **can't see the OTA command** and just shows its menu. No USB/adb either. | Use the port's CI `recovery.img`: it auto-applies OTAs and has adb. (Adding the missing rc to the OTA recovery made it hang, so I don't recommend patching it.) |
+| 3 | halium-overlay masks `init.ums512_1h10.usb.rc` | With the port kernel (`25c10`), Android's own USB init runs and **takes the USB gadget from Ubuntu**: no USB networking. | `gta8-halium-fix`: at boot, a patched copy of `/usr/share/halium-overlay` (also masking `25c10`/`wifionly`) is bind-mounted before the Android container starts. |
+| 4 | Nothing loads the Wi-Fi/BT modules | Samsung's vendor init only does `insmod /mnt/vendor/socko/sprdwl_ng.ko` when the *Android* Wi-Fi framework sets `persist.vendor.eng.sprdwl=1`. Ubuntu doesn't use it, so no `wlan0`. | `gta8-wifi`: loads `sprdwl_ng.ko` and `sprdbt_tty.ko` from the `socko` partition at boot. |
+
+`gta8-guard` runs at every boot. If an OTA has written its own boot/dtbo/recovery, it
+writes the known-good port images back (from `/userdata/gta8-fix`) and reboots once.
+Everything lives in `/userdata` and `/etc/systemd/system`, which survive OTAs. The
+read-only system image is never modified.
+
+Install (on the tablet, as root, from a folder with the CI `boot.img`, `dtbo.img` with
+footer, `recovery.img`, and the `ota-fix/` files):
+
+```bash
+./install-ota-fix.sh
+```
+
+Other OTA notes:
+- `system-image-cli` must run as root (`sudo system-image-cli -v`). As a normal user
+  it fails with a D-Bus AccessDenied.
+- Partition device nodes under Ubuntu are `/dev/disk/by-partlabel/<name>`. In
+  recovery they're `/dev/block/by-name/<name>`.
+- The official image doesn't allow passwordless `sudo`: set a lock-screen passcode,
+  which is also the `sudo` password.
+- An OTA reset Lomiri's usage mode to *Windowed* once. Set it back with
+  `gsettings set com.lomiri.Shell usage-mode Automatic` (tablet layout, desktop
+  layout when a keyboard/mouse is connected).
+
+When upstream rebuilds the OTA from the current branch, these fixes can be removed one
+at a time. Check each new OTA's recovery for `init.recovery.ums512_25c10.rc`, its
+halium-overlay for an `init.ums512_25c10.usb.rc` mask, and whether its dtbo brings up
+Wi-Fi.
+
+## Extras: Android-style navigation bar
+
+`extras/navbar/` adds a Back / Home / Recents bar to Lomiri:
+- Home calls Lomiri's own `showHome()`; Recents opens the app spread.
+- Back sends the system Back key through a small uinput helper that only listens on
+  `127.0.0.1`.
+- Like the device fix, it never touches the system image. At each boot it copies the
+  installed `/usr/share/lomiri` to RAM, patches the copy and bind-mounts it. If a future
+  Lomiri no longer matches the patch, it leaves Lomiri untouched.
+
+Put the files in `/userdata/navbar/` and copy both `.service` files to
+`/etc/systemd/system/`.
+
 ## Status
 
-Boots to Lomiri on SM-X200, firmware `X200XXS6DYG6` (XAC and INS CSC tested).
-For what works, see the XDA thread. I'll add notes here as I test more.
+On SM-X200, firmware `X200XXS6DYG6` (XAC and INS CSC tested), official OTA build 1040
+with the `ota-fix` layer:
+- Working: display and touch, Lomiri tablet mode (desktop mode with keyboard/mouse),
+  Wi-Fi (2.4/5 GHz), Bluetooth driver loaded, audio, USB networking, SSH, adb,
+  rotation, Libertine desktop apps (Chromium, VLC, LibreOffice, VS Code).
+- OTA updates: download and install through the port's recovery; the guard restores
+  the kernel pair afterwards.
 
 ## License
 

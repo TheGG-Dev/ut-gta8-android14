@@ -1,0 +1,11 @@
+[Unit]
+Description=Load Galaxy Tab A8 Wi-Fi/Bluetooth modules from the socko partition
+After=lxc-android-config.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /userdata/gta8-fix/gta8-wifi.sh
+
+[Install]
+WantedBy=multi-user.target

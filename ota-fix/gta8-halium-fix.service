@@ -1,0 +1,13 @@
+[Unit]
+Description=Galaxy Tab A8 halium-overlay board-name fix (before Android container)
+DefaultDependencies=no
+After=local-fs.target
+Before=lxc-android-config.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /userdata/gta8-fix/gta8-halium-fix.sh
+
+[Install]
+WantedBy=lxc-android-config.service multi-user.target

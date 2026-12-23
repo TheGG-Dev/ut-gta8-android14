@@ -1,0 +1,13 @@
+[Unit]
+Description=Lomiri navigation bar overlay
+Before=lightdm.service user@32011.service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/userdata/navbar/navbar-overlay.sh start
+ExecStop=/userdata/navbar/navbar-overlay.sh stop
+
+[Install]
+WantedBy=multi-user.target

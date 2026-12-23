@@ -1,0 +1,10 @@
+[Unit]
+Description=Keep Galaxy Tab A8 dtbo/recovery compatible after Ubuntu Touch OTAs
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /userdata/gta8-fix/gta8-guard.py
+
+[Install]
+WantedBy=multi-user.target

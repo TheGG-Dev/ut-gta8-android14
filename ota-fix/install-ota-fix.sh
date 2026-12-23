@@ -1,0 +1,30 @@
+#!/bin/bash
+# Install the gta8 OTA fixes on a running Ubuntu Touch (official OTA layout).
+# Run ON THE TABLET as root, from a directory containing:
+#   boot.img      - port kernel (UBports CI, branch halium-11.0-a14, job devel-flashable)
+#   dtbo.img      - matching dtbo from the same CI job, with an unsigned AVB footer
+#                   (tools/add_dtbo_footer.sh)
+#   recovery.img  - recovery.img from the same CI job
+# plus the scripts/units in this folder.
+#
+# Everything goes to /userdata/gta8-fix and /etc/systemd/system, both of which
+# survive OTAs. Nothing in the read-only system image is modified.
+set -euo pipefail
+D=/userdata/gta8-fix
+cd "$(dirname "$0")"
+
+for f in boot.img dtbo.img recovery.img; do
+  [ -f "$f" ] || { echo "missing $f" >&2; exit 1; }
+done
+
+mkdir -p "$D"
+install -m 0644 boot.img dtbo.img recovery.img "$D/"
+install -m 0755 gta8-guard.py gta8-halium-fix.sh gta8-wifi.sh "$D/"
+install -m 0644 gta8-guard.service gta8-halium-fix.service gta8-wifi.service /etc/systemd/system/
+install -m 0644 99-gta8-wcn-links.rules /etc/udev/rules.d/
+systemctl daemon-reload
+systemctl enable gta8-halium-fix.service gta8-wifi.service gta8-guard.service
+
+echo "Installed. Running the guard once (it writes the kernel pair + recovery and reboots if needed)..."
+systemctl start gta8-guard.service || true
+tail -n 5 "$D/guard.log" || true

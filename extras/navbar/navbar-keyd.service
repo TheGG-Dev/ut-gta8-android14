@@ -1,0 +1,11 @@
+[Unit]
+Description=Key injection helper for the Lomiri navigation bar
+After=systemd-udevd.service
+
+[Service]
+ExecStart=/usr/bin/python3 /userdata/navbar/navbar-keyd.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
