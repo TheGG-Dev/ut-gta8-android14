@@ -163,7 +163,17 @@ Wi-Fi.
 | Problem | Cause | Fix |
 |---|---|---|
 | Lomiri stays in **desktop (Windowed) mode** even with no mouse; *Automatic* mode keeps flipping to Windowed | The himax touchscreen reports itself as `Button\|Mouse\|TouchScreen`, so Lomiri always counts one "mouse" | `gta8-lomiri-fix`: RAM overlay of `/usr/share/lomiri` that counts `mice − touchscreens + touchpads`. A real mouse/keyboard still switches to desktop mode. (`99-gta8-touchscreen.rules` also drops `ID_INPUT_MOUSE`, but Lomiri classifies from raw capabilities, so the overlay is what matters.) |
-| **Auto-rotation dead** | `sensorfwd`'s stock drop-in waits for `init.svc.vendor.sensors-hal-1-0 == running`. Android init can get stuck reporting `stopping` while the HAL process is alive and serving, so sensorfwd times out in a restart loop | `zz-gta8-sensors.conf`: start once the HAL process exists (30 s timeout) |
+| **Auto-rotation dead** | Android 11 init puts every service's process group under `/acct` (cgroup v1 `cpuacct`). Ubuntu 24.04 is cgroup-v2-only, so `createProcessGroup()` fails (EROFS) for every service, init marks them `stopping`, and the first sensors-HAL instance is wedged (`setActive(ACCELEROMETER) -> -1`). sensorfwd's stock drop-in also waits for `running` forever | `gta8-sensors-kick.service` (root, needs `CAP_KILL`, which sensorfwd's sandbox lacks) kills the wedged HAL once so init starts a working one; `zz-gta8-sensors.conf` drops the `running` wait and orders sensorfwd after it |
+
+### Known issue: Android services under cgroup v2
+
+The `/acct` problem above affects almost all Android services (camera service and
+provider, audio HAL, hwcomposer, ...), but most keep working because init simply
+can't stop them. I tried giving the container a real `/acct` before it starts: a
+plain tmpfs, and a controller-less named cgroup v1 hierarchy
+(`mount -t cgroup -o none,name=...`). Both fixed the process groups, but then init
+really restarts services that it used to leave alone, and hwcomposer and the audio
+HAL crash-loop, so the display never comes up. Not included until that's understood.
 
 ## Extras: Android-style navigation bar
 

@@ -1,0 +1,13 @@
+[Unit]
+Description=Galaxy Tab A8: restart the wedged Android sensors HAL once (auto-rotation)
+After=lxc-android-config.service
+Before=sensorfwd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=90
+ExecStart=/bin/sh /userdata/gta8-fix/gta8-sensors-kick.sh
+
+[Install]
+WantedBy=multi-user.target
