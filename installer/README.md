@@ -22,5 +22,10 @@ What it does:
 Open points:
 - heimdall support for this Unisoc download mode isn't confirmed yet (check with
   `heimdall print-pit`). Odin works.
-- `BUNDLE_TAG` and `BUNDLE_SHA256` are placeholders until the bundle is released
-  (`make-bundle.sh` builds it).
+- The bundle is released as
+  [installer-2026.12.23](https://github.com/gauranggautam/ut-gta8-android14/releases/tag/installer-2026.12.23).
+  `make-bundle.py boot.img dtbo.img recovery.img` builds a new one. Update the URL
+  and sha256 in `gta8.yml` after releasing it.
+- On Windows, heimdall needs the WinUSB driver for the tablet in Download Mode
+  (Zadig). Odin needs the Samsung driver, so switch it back in Device Manager before
+  using Odin again. Linux needs no driver.
