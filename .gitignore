@@ -1,0 +1,7 @@
+# never commit firmware or images
+*.img
+*.img.zst
+*.tar
+*.tar.md5
+*.zip
+*.bin
