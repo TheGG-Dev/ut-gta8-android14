@@ -1,23 +1,36 @@
-# UBports Installer config
+# UBports Installer config: notes for maintainers
 
-`gta8.yml` is a device config for the [UBports Installer](https://devices.ubuntu-touch.io/installer/).
-The official installer has no config for this tablet yet. Run it with this local file:
+For the step-by-step install, see the [main README](../README.md#install). This page
+explains how the config works, records the test runs, and covers building the bundle.
 
-```
-ubports-installer --file gta8.yml
-```
+## Files
 
-What it does:
-1. Downloads `gta8-ut-bundle.zip` (the port's kernel pair and recovery, plus the
-   `ota-fix` layer) from this repo's releases.
+| File | What it is |
+|---|---|
+| `gta8.yml` | Device config for the [UBports Installer](https://devices.ubuntu-touch.io/installer/). Run with `ubports-installer --file gta8.yml` |
+| `gta8-firstboot.service` | One-time unit that installs the `ota-fix` layer on the first boot |
+| `windows-winusb.ps1` | Windows: bind/unbind WinUSB for the tablet's Download Mode (heimdall needs it) |
+| `make-bundle.py` | Builds `gta8-ut-bundle.zip`, the release asset the config downloads |
+
+## What the config does
+
+1. Downloads `gta8-ut-bundle.zip` from this repo's releases (checksum verified). The
+   zip holds the port's kernel, dtbo and recovery, plus the `ota-fix` layer.
 2. Flashes `boot`, `dtbo` and `recovery` with heimdall in Download Mode. The stock
    `vbmeta` stays.
-3. In the Ubuntu Touch recovery, it formats userdata if *Wipe* is selected and pushes the
-   fix layer to `/data/gta8-fix/bundle`, along with `gta8-firstboot.service`.
-4. Installs the official system image (OTA channel) as usual.
-5. On first boot, `gta8-firstboot.service` runs `install-ota-fix.sh`, which installs
-   the services, then removes itself. The guard puts the port's kernel pair back
-   (the OTA flashes its own) and reboots once.
+3. In the Ubuntu Touch recovery, with *Wipe Userdata* (`format_userdata`) ticked:
+   1. unmounts `/cache` and `/data`;
+   2. formats userdata as ext4;
+   3. restores the recovery's `/data/cache` → `/cache` bind mount.
+4. Pushes the fix layer to `/data/gta8-fix/bundle` and `gta8-firstboot.service` to
+   `/data/system-data/etc/systemd/system` (that folder is `/etc/systemd/system` in
+   Ubuntu Touch).
+5. Installs the official system image as usual.
+6. On first boot, `gta8-firstboot.service`:
+   1. removes itself;
+   2. runs `install-ota-fix.sh`;
+   3. starts the guard. The guard puts the port's kernel, dtbo and recovery back
+      (the official image flashes its own) and reboots once.
 
 ## Test results (SM-X200, Windows 11, installer 0.11.2)
 
