@@ -94,4 +94,4 @@ driver for Odin. Linux needs no driver.
 
 `make-bundle.py boot.img dtbo.img recovery.img` builds `gta8-ut-bundle.zip`.
 Release it and update the URL and sha256 in `gta8.yml`. Current release:
-[installer-2026.12.24](https://github.com/gauranggautam/ut-gta8-android14/releases/tag/installer-2026.12.24).
+[installer-2026.12.24.3](https://github.com/gauranggautam/ut-gta8-android14/releases/tag/installer-2026.12.24.3).

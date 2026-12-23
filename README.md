@@ -169,6 +169,7 @@ Wi-Fi.
 | **GPS never gets a fix** (`gnss_status 0`) | Same `/acct` problem: the first `sec_gnss_service` instance comes up wedged and never loads the GNSS firmware | `gta8-hal-kick` also restarts `sec_gnss_service` once the WCN chip is up. Afterwards the firmware loads (`gnss_status 1`) |
 | **Double-tap to wake does nothing** even with the Lomiri setting on | The touch IC's wake gesture (Samsung "aot") is off after every boot | `gta8-tap-to-wake.service` sends `aot_enable,1` to `/sys/class/sec/tsp/cmd` at boot |
 | **On-screen keyboard takes half the screen** in landscape | lomiri-keyboard's tablet layout uses 47% of the screen height in landscape and 31% in portrait | `gta8-keyboard-fix`: RAM overlay of the keyboard plugin with 36% / 26% and a slimmer word ribbon (closer to Gboard). Override with `KB_LANDSCAPE`, `KB_PORTRAIT`, `KB_RIBBON` in the unit |
+| **exFAT SD cards don't mount** | The Samsung kernel has no `exfat` driver, only its own `sdfat` driver (which also reads exFAT), and udisks2 doesn't know it | `99-gta8-sdcard-exfat.rules` hides exFAT cards from udisks2 and mounts them with `gta8-sdcard-mount.sh` (`mount -t sdfat`) at `/media/phablet/<label>`. To format a card as exFAT, use `mkfs.exfat` from Ubuntu's `exfatprogs` package (`dpkg-deb -x` into a temporary folder; the system image doesn't include it) |
 
 ### Known issue: Android services under cgroup v2
 

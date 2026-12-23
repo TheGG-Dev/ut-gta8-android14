@@ -1,0 +1,5 @@
+# exFAT SD cards: udisks2 can't mount them on this kernel (exFAT is "sdfat"), so
+# hide them from udisks2 and mount them with gta8-sdcard-mount.sh instead.
+SUBSYSTEM=="block", KERNEL=="mmcblk1p[0-9]*", ENV{ID_FS_TYPE}=="exfat", ENV{UDISKS_IGNORE}="1"
+SUBSYSTEM=="block", KERNEL=="mmcblk1p[0-9]*", ACTION=="add", ENV{ID_FS_TYPE}=="exfat", RUN+="/usr/bin/systemd-run --no-block --unit=gta8-sdcard-%k /bin/sh /userdata/gta8-fix/gta8-sdcard-mount.sh add %k"
+SUBSYSTEM=="block", KERNEL=="mmcblk1p[0-9]*", ACTION=="remove", RUN+="/usr/bin/systemd-run --no-block /bin/sh /userdata/gta8-fix/gta8-sdcard-mount.sh remove %k"
