@@ -51,9 +51,9 @@ operating_systems:
           - core:download:
               group: "firmware"
               files:
-                - url: "https://github.com/gauranggautam/ut-gta8-android14/releases/download/BUNDLE_TAG/gta8-ut-bundle.zip"
+                - url: "https://github.com/gauranggautam/ut-gta8-android14/releases/download/installer-2026.12.23/gta8-ut-bundle.zip"
                   checksum:
-                    sum: "BUNDLE_SHA256"
+                    sum: "07dc6a5531f7d04c75388f38f31bf41c5efa3d108c67e8f0426865028d580713"
                     algorithm: "sha256"
           - core:unpack:
               group: "firmware"
