@@ -158,7 +158,7 @@ at a time. Check each new OTA's recovery for `init.recovery.ums512_25c10.rc`, it
 halium-overlay for an `init.ums512_25c10.usb.rc` mask, and whether its dtbo brings up
 Wi-Fi.
 
-### Two more SM-X200 quirks (also in `ota-fix/`)
+### More SM-X200 quirks (also in `ota-fix/`)
 
 | Problem | Cause | Fix |
 |---|---|---|
@@ -166,6 +166,9 @@ Wi-Fi.
 | **Auto-rotation and Bluetooth dead** | Android 11 init puts every service's process group under `/acct` (cgroup v1 `cpuacct`). Ubuntu 24.04 is cgroup-v2-only, so `createProcessGroup()` fails (EROFS) for every service and init marks them `stopping`. The first sensors-HAL and Bluetooth-HAL instances come up wedged (`setActive(ACCELEROMETER) -> -1`; `bluebinder` waits forever for `IBluetoothHci`) | `gta8-hal-kick.service` (root; sensorfwd's sandbox lacks `CAP_KILL`) kills each wedged HAL once so init starts a working one. The BT HAL is only restarted once the shared Wi-Fi/BT (WCN) chip is up (`wlan0` exists + a few seconds). `zz-gta8-sensors.conf` / `zz-gta8-bluebinder.conf` order sensorfwd and bluebinder after it |
 | **No auto-brightness** (no *Adjust automatically* switch) | repowerd only reads `/usr/share/repowerd/device-configs/config-<device>.xml`; the device resolves to `halium_arm64`, so it uses `config-default.xml`: `config_automatic_brightness_available=false`, empty curve. It also starts before sensorfwd is ready, times out and falls back to a `NullLightSensor`. The light sensor itself works (`dual_light` in the HAL) | `gta8-repowerd-config`: RAM overlay of that dir enabling auto-brightness with a 25-step log-spaced lux curve (power-0.8 brightness, smooth steps), slider minimum 25, dim 20. `gta8-repowerd-refresh` restarts repowerd once after sensorfwd. `zz-gta8-repowerd.conf` adds `Restart=on-failure` (repowerd aborts if restarted while its old D-Bus names are still held) |
 | **Bluetooth radio soft-blocked / placeholder address** | rfkill soft block at first boot; bluebinder can't read Samsung's `/efs/bluetooth/bt_addr` | `rfkill unblock bluetooth` once (state persists). The real address can be copied from the `sec_efs` partition to `/var/lib/bluetooth/board-address`, but this vhci bridge keeps the placeholder address. Bluetooth still works |
+| **GPS never gets a fix** (`gnss_status 0`) | Same `/acct` problem: the first `sec_gnss_service` instance comes up wedged and never loads the GNSS firmware | `gta8-hal-kick` also restarts `sec_gnss_service` once the WCN chip is up. Afterwards the firmware loads (`gnss_status 1`) |
+| **Double-tap to wake does nothing** even with the Lomiri setting on | The touch IC's wake gesture (Samsung "aot") is off after every boot | `gta8-tap-to-wake.service` sends `aot_enable,1` to `/sys/class/sec/tsp/cmd` at boot |
+| **On-screen keyboard takes half the screen** in landscape | lomiri-keyboard's tablet layout uses 47% of the screen height in landscape and 31% in portrait | `gta8-keyboard-fix`: RAM overlay of the keyboard plugin with 36% / 26% and a slimmer word ribbon (closer to Gboard). Override with `KB_LANDSCAPE`, `KB_PORTRAIT`, `KB_RIBBON` in the unit |
 
 ### Known issue: Android services under cgroup v2
 
@@ -224,13 +227,42 @@ HAL crash-loop, so the display never comes up. Not included until that's underst
 Put the files in `/userdata/navbar/` and copy both `.service` files to
 `/etc/systemd/system/`.
 
+## Extras: boot logo
+
+`extras/bootlogo/` replaces the Samsung picture that stays on screen for most of
+the boot, and the dots spinner, with your own image. The signed bootloader and the
+`logo`/`param` partitions are not touched (changing those bricks the device).
+
+- The bootloader leaves its splash in reserved memory (`logobuffer@9e000000`,
+  1200x1920 BGRA, portrait) and the display driver scans it out until the compositor
+  draws its first frame. `gta8logo.c` is a tiny module that exposes that buffer as
+  `/dev/gta8logo`. It accepts **one** write per boot, only in the first 20 s, because
+  the memory is given back to the kernel after the first frame.
+- `gta8-bootlogo.service` writes `/userdata/gta8-fix/bootlogo/bootlogo.raw`
+  (1200x1920, BGRA, alpha 255; rotate a landscape design 90° clockwise) early in boot.
+- `gta8-spinner-logo.service` swaps the spinner's logo and background through RAM
+  overlays, and `gta8-nodots.c` (an `LD_PRELOAD` shim used by `spinner-wrapper.sh`)
+  stops the spinner drawing its dots.
+
+Build the module against the port's kernel source (`kernel-samsung-ums512`, branch
+`halium-11.0-a14-firmware`, after `make modules_prepare`). Images are not included:
+make your own artwork.
+
+## Extras: Libertine apps at the right size
+
+Xwayland reports 96 dpi, so desktop apps in Libertine start tiny on this 216 dpi
+panel. `extras/libertine-hidpi.py` sets the scale for Firefox, VLC, LibreOffice and
+VS Code inside the container. Run it again after app updates. Firefox also needs
+software rendering in the container (`LIBGL_ALWAYS_SOFTWARE=1`,
+`MOZ_ENABLE_WAYLAND=0`), or it shows a blank window.
+
 ## Status
 
 On SM-X200, firmware `X200XXS6DYG6` (XAC and INS CSC tested), official OTA build 1040
 with the `ota-fix` layer:
 - Working: display and touch, Lomiri tablet mode (desktop mode with keyboard/mouse),
   Wi-Fi (2.4/5 GHz), Bluetooth (scans and finds devices), speakers, microphone,
-  auto-rotation, auto-brightness, camera (front/back), sleep/wake, microSD, battery/charging, buttons, cover sensor,
+  auto-rotation, auto-brightness, camera (front/back), sleep/wake, double-tap to wake, microSD, battery/charging, buttons, cover sensor,
   USB networking, SSH, adb, Libertine desktop apps (Firefox, VLC, LibreOffice,
   VS Code).
 - Not verified yet: GPS fix (outdoors), wired headphones audio.

@@ -1,0 +1,12 @@
+[Unit]
+Description=Galaxy Tab A8: custom logo on the Lomiri loading spinner
+Before=lightdm.service user@32011.service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /userdata/gta8-fix/bootlogo/gta8-spinner-logo.sh
+
+[Install]
+WantedBy=multi-user.target

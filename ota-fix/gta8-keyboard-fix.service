@@ -1,0 +1,12 @@
+[Unit]
+Description=Galaxy Tab A8: compact on-screen keyboard
+Before=lightdm.service user@32011.service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /userdata/gta8-fix/gta8-keyboard-fix.sh
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,13 @@
+[Unit]
+Description=Galaxy Tab A8: enable double-tap-to-wake in the touchscreen firmware
+# The himax touch IC supports Samsung's "aot" (always-on touch) wake gesture,
+# but it is off after every boot. Lomiri's double-tap-to-wake setting needs it.
+After=lomiri-location-service.service sensorfwd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'for i in $(seq 1 30); do [ -w /sys/class/sec/tsp/cmd ] && break; sleep 1; done; echo aot_enable,1 > /sys/class/sec/tsp/cmd; sleep 1; cat /sys/class/sec/tsp/cmd_result'
+
+[Install]
+WantedBy=multi-user.target

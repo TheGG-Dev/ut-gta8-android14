@@ -1,0 +1,12 @@
+[Unit]
+Description=Galaxy Tab A8: custom boot logo (replaces the screen shown while Ubuntu boots)
+DefaultDependencies=no
+After=local-fs.target
+Before=lxc-android-config.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /userdata/gta8-fix/bootlogo/gta8-bootlogo.sh dump
+
+[Install]
+WantedBy=sysinit.target

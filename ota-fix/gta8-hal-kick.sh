@@ -6,6 +6,8 @@
 # for every service, init marks them "stopping", and some HALs come up wedged:
 #   vendor.sensors-hal-1-0  -> accelerometer returns -1 (no auto-rotation)
 #   vendor.bluetooth-1-1    -> never registers IBluetoothHci (bluebinder waits)
+#   sec_gnss_service        -> GNSS engine never starts (its firmware load ran
+#                              before the gnssmodem by-name link existed)
 # Killing the first instance once makes init start a fresh, working one.
 # Do NOT add hwcomposer/audio HALs here: restarting those breaks display/audio.
 #
@@ -20,7 +22,7 @@ for svc in "$@"; do
     sleep 0.5; i=$((i+1))
   done
   [ -z "$P" ] && { echo "$svc: never started, skipping"; continue; }
-  if [ "$svc" = vendor.bluetooth-1-1 ]; then
+  if [ "$svc" = vendor.bluetooth-1-1 ] || [ "$svc" = sec_gnss_service ]; then
     # The BT HAL only comes up clean once the shared Wi-Fi/BT (WCN) chip has
     # booted its firmware, which takes several seconds after the sprdwl_ng
     # driver loads. wlan0 appearing means the chip is up.
